@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   verify-tag-version:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, isolated-public-release]
     steps:
       - uses: actions/checkout@v6
       - name: Ensure tag matches Cargo.toml version
@@ -28,19 +28,23 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          - os: Linux
+            arch: X64
             target: x86_64-unknown-linux-gnu
             ext: ""
-          - os: macos-latest
+          - os: macOS
+            arch: ARM64
             target: x86_64-apple-darwin
             ext: ""
-          - os: macos-latest
+          - os: macOS
+            arch: ARM64
             target: aarch64-apple-darwin
             ext: ""
-          - os: windows-latest
+          - os: Windows
+            arch: X64
             target: x86_64-pc-windows-msvc
             ext: ".exe"
-    runs-on: ${{ matrix.os }}
+    runs-on: [self-hosted, "${{ matrix.os }}", "${{ matrix.arch }}", isolated-public-release]
     steps:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
@@ -49,7 +53,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release --target ${{ matrix.target }}
       - name: Verify binary version (unix)
-        if: matrix.os != 'windows-latest'
+        if: matrix.os != 'Windows'
         run: |
           EXPECTED="mmdr ${GITHUB_REF_NAME#v}"
           ACTUAL="$(target/${{ matrix.target }}/release/mmdr --version)"
@@ -58,7 +62,7 @@ jobs:
             exit 1
           fi
       - name: Verify binary version (windows)
-        if: matrix.os == 'windows-latest'
+        if: matrix.os == 'Windows'
         shell: pwsh
         run: |
           $expected = "mmdr $($env:GITHUB_REF_NAME.Substring(1))"
@@ -68,13 +72,13 @@ jobs:
             exit 1
           }
       - name: Package (unix)
-        if: matrix.os != 'windows-latest'
+        if: matrix.os != 'Windows'
         run: |
           mkdir -p dist
           cp target/${{ matrix.target }}/release/mmdr${{ matrix.ext }} dist/
           tar -czf mmdr-${{ matrix.target }}.tar.gz -C dist .
       - name: Package (windows)
-        if: matrix.os == 'windows-latest'
+        if: matrix.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
@@ -86,7 +90,7 @@ jobs:
 
   publish-crate:
     needs: [verify-tag-version, build]
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, isolated-public-release]
     steps:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
@@ -108,7 +112,7 @@ jobs:
 
   update-homebrew:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, isolated-public-release]
     steps:
       - uses: actions/checkout@v6
       - name: Download release assets and compute sha256
@@ -143,7 +147,7 @@ jobs:
 
   update-aur:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, isolated-public-release]
     steps:
       - uses: actions/checkout@v6
       - name: Compute sha256 for linux binary
