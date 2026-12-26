@@ -482,6 +482,11 @@ cargo bench --bench renderer              # Microbenchmarks
 cargo build --release && python scripts/bench_compare.py  # vs mermaid-cli
 ```
 
+Repository CI uses a self-hosted Linux x86-64 worker labeled `isolated-public-ci`.
+Configure GitHub's generated Code Quality workflow to use the same label.
+Keep pull-request and Code Quality workers isolated from the workers labeled
+`isolated-public-release`, which handle tagged releases.
+
 Release process: see `docs/release.md`.
 
 ## License
