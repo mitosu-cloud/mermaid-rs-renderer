@@ -77,12 +77,11 @@ fn infer_output_format(output: Option<&Path>, explicit: Option<OutputFormat>) ->
     if let Some(fmt) = explicit {
         return fmt;
     }
-    if let Some(path) = output {
-        if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
-            if ext.eq_ignore_ascii_case("png") {
-                return OutputFormat::Png;
-            }
-        }
+    if let Some(path) = output
+        && let Some(ext) = path.extension().and_then(|e| e.to_str())
+        && ext.eq_ignore_ascii_case("png")
+    {
+        return OutputFormat::Png;
     }
     OutputFormat::Svg
 }
@@ -517,10 +516,10 @@ fn merge_init_config(mut config: Config, init: serde_json::Value) -> Config {
             _ => {}
         }
     }
-    if let Some(theme_name) = init.get("theme").and_then(|v| v.as_str()) {
-        if let Some(theme) = crate::theme::Theme::by_name(theme_name) {
-            config.theme = theme;
-        }
+    if let Some(theme_name) = init.get("theme").and_then(|v| v.as_str())
+        && let Some(theme) = crate::theme::Theme::by_name(theme_name)
+    {
+        config.theme = theme;
     }
     if let Some(theme_vars) = init.get("themeVariables") {
         let tag_label_border_explicit = theme_vars
@@ -753,10 +752,10 @@ fn merge_init_config(mut config: Config, init: serde_json::Value) -> Config {
         if let Some(val) = flowchart.get("portSideBias").and_then(|v| v.as_f64()) {
             config.layout.flowchart.port_side_bias = val as f32;
         }
-        if let Some(val) = flowchart.get("curve").and_then(|v| v.as_str()) {
-            if let Some(ct) = crate::ir::CurveType::from_name(val) {
-                config.layout.flowchart.curve = ct;
-            }
+        if let Some(val) = flowchart.get("curve").and_then(|v| v.as_str())
+            && let Some(ct) = crate::ir::CurveType::from_name(val)
+        {
+            config.layout.flowchart.curve = ct;
         }
     }
     if let Some(gitgraph) = init.get("gitGraph") {

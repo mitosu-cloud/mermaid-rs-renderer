@@ -28,7 +28,7 @@ pub(super) fn compute_timeline_layout(
     let event_first_line_extra: f32 = font_size; // dy="1em" for first line
     let event_text_pad: f32 = 20.0; // top+bottom padding inside event card
 
-    let has_title = data.title.is_some();
+    let _has_title = data.title.is_some();
     let title = data.title.as_ref().map(|t| measure_label(t, theme, config));
 
     // ── Group events by section ────────────────────────────────────────

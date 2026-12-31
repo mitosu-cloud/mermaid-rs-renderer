@@ -1,5 +1,6 @@
 mod architecture;
 mod block;
+#[cfg(test)]
 mod brandes_kopf;
 mod c4;
 mod error;
@@ -139,7 +140,6 @@ const DIAMOND_SCALE: f32 = 0.95;
 /// from the auto-size formula's font-line-height term (16*1.5=24).
 const STATE_CHOICE_DIAMOND_SIZE: f32 = 28.0;
 const FORK_JOIN_MIN_WIDTH: f32 = 70.0;
-const FORK_JOIN_HEIGHT_SCALE: f32 = 0.4;
 const FORK_JOIN_MIN_HEIGHT: f32 = 10.0;
 const CIRCLE_EMPTY_HEIGHT_SCALE: f32 = 1.4;
 const CIRCLE_EMPTY_MIN_SIZE: f32 = 14.0;
@@ -1503,21 +1503,19 @@ fn compute_flowchart_layout(
             if graph.kind == crate::ir::DiagramKind::State {
                 let edge = &graph.edges[*idx];
                 let key = edge_pair_key(edge);
-                let total = *pair_counts.get(&key).unwrap_or(&1) as usize;
+                let total = *pair_counts.get(&key).unwrap_or(&1);
                 let bidi = total == 2
                     && graph.edges.iter().enumerate().any(|(j, other)| {
                         j != *idx && other.from == edge.to && other.to == edge.from
                     });
-                if bidi {
-                    if let Some(label) = edge_route_labels.get(*idx).and_then(|l| l.as_ref()) {
-                        let bow_offset = config.node_spacing * 0.30;
-                        let perp_shift = bow_offset + label.width.max(label.height) * 0.5 + 6.0;
-                        let sign = if pair_index[*idx] == 0 { -1.0 } else { 1.0 };
-                        if is_horizontal(graph.direction) {
-                            label_center.1 += sign * perp_shift;
-                        } else {
-                            label_center.0 += sign * perp_shift;
-                        }
+                if bidi && let Some(label) = edge_route_labels.get(*idx).and_then(|l| l.as_ref()) {
+                    let bow_offset = config.node_spacing * 0.30;
+                    let perp_shift = bow_offset + label.width.max(label.height) * 0.5 + 6.0;
+                    let sign = if pair_index[*idx] == 0 { -1.0 } else { 1.0 };
+                    if is_horizontal(graph.direction) {
+                        label_center.1 += sign * perp_shift;
+                    } else {
+                        label_center.0 += sign * perp_shift;
                     }
                 }
             }
@@ -1589,7 +1587,7 @@ fn compute_flowchart_layout(
             let abs_dy = dy.abs();
 
             let key = edge_pair_key(edge);
-            let total = *pair_counts.get(&key).unwrap_or(&1) as usize;
+            let total = *pair_counts.get(&key).unwrap_or(&1);
             let bidirectional_pair =
                 total == 2
                     && graph.edges.iter().enumerate().any(|(j, other)| {
@@ -1680,21 +1678,19 @@ fn compute_flowchart_layout(
             if graph.kind == crate::ir::DiagramKind::State {
                 let edge = &graph.edges[idx];
                 let key = edge_pair_key(edge);
-                let total = *pair_counts.get(&key).unwrap_or(&1) as usize;
+                let total = *pair_counts.get(&key).unwrap_or(&1);
                 let bidi = total == 2
                     && graph.edges.iter().enumerate().any(|(j, other)| {
                         j != idx && other.from == edge.to && other.to == edge.from
                     });
-                if bidi {
-                    if let Some(label) = edge_route_labels.get(idx).and_then(|l| l.as_ref()) {
-                        let bow_offset = config.node_spacing * 0.30;
-                        let perp_shift = bow_offset + label.width.max(label.height) * 0.5 + 6.0;
-                        let sign = if pair_index[idx] == 0 { -1.0 } else { 1.0 };
-                        if is_horizontal(graph.direction) {
-                            refreshed_center.1 += sign * perp_shift;
-                        } else {
-                            refreshed_center.0 += sign * perp_shift;
-                        }
+                if bidi && let Some(label) = edge_route_labels.get(idx).and_then(|l| l.as_ref()) {
+                    let bow_offset = config.node_spacing * 0.30;
+                    let perp_shift = bow_offset + label.width.max(label.height) * 0.5 + 6.0;
+                    let sign = if pair_index[idx] == 0 { -1.0 } else { 1.0 };
+                    if is_horizontal(graph.direction) {
+                        refreshed_center.1 += sign * perp_shift;
+                    } else {
+                        refreshed_center.0 += sign * perp_shift;
                     }
                 }
             }
@@ -1725,7 +1721,7 @@ fn compute_flowchart_layout(
             insert_label_via_point(points, (cx, cy), graph.direction);
         }
     }
-    if let Some(metrics) = stage_metrics.as_deref_mut() {
+    if let Some(metrics) = stage_metrics {
         metrics.edge_routing_us = metrics
             .edge_routing_us
             .saturating_add(edge_routing_start.elapsed().as_micros());
@@ -1879,10 +1875,10 @@ fn compute_flowchart_layout(
                             p.1 += push;
                         }
                     }
-                    if let Some(anchor) = edge.label_anchor.as_mut() {
-                        if anchor.1 >= target_bottom - 1.0 {
-                            anchor.1 += push;
-                        }
+                    if let Some(anchor) = edge.label_anchor.as_mut()
+                        && anchor.1 >= target_bottom - 1.0
+                    {
+                        anchor.1 += push;
                     }
                 }
             }
@@ -2042,7 +2038,7 @@ fn assign_positions_manual(
     layout_edges: &[crate::ir::Edge],
     theme: &Theme,
     pre_measured_labels: &[Option<TextBlock>],
-    label_dummy_ids: &mut Vec<Option<String>>,
+    label_dummy_ids: &mut [Option<String>],
 ) {
     let mut edge_labels_vec: Vec<Option<TextBlock>> = Vec::new();
     let mut original_edge_indices: Vec<usize> = Vec::new();
@@ -2214,10 +2210,10 @@ fn assign_positions_manual(
             );
 
             // Record original edge index → dummy node ID mapping.
-            if let Some(&orig_idx) = original_edge_indices.get(idx) {
-                if orig_idx < label_dummy_ids.len() {
-                    label_dummy_ids[orig_idx] = Some(dummy_id.clone());
-                }
+            if let Some(&orig_idx) = original_edge_indices.get(idx)
+                && orig_idx < label_dummy_ids.len()
+            {
+                label_dummy_ids[orig_idx] = Some(dummy_id.clone());
             }
 
             if let Some(bucket) = rank_nodes.get_mut(label_rank) {
@@ -2243,10 +2239,10 @@ fn assign_positions_manual(
         }
         let mid_gap = lo + (hi - lo - 1) / 2;
         let label_rank = mid_gap + rank_shift[mid_gap] + 1;
-        if let Some(&orig_idx) = original_edge_indices.get(idx) {
-            if let Some(Some(dummy_id)) = label_dummy_ids.get(orig_idx) {
-                label_dummy_at_rank.insert(idx, (label_rank, dummy_id.clone()));
-            }
+        if let Some(&orig_idx) = original_edge_indices.get(idx)
+            && let Some(Some(dummy_id)) = label_dummy_ids.get(orig_idx)
+        {
+            label_dummy_at_rank.insert(idx, (label_rank, dummy_id.clone()));
         }
     }
 
@@ -2616,10 +2612,10 @@ fn apply_subgraph_bands(
                 node_group.insert(node_id.clone(), group_idx);
             }
         }
-        if let Some(anchor_id) = subgraph_anchor_id(sub, nodes) {
-            if nodes.contains_key(anchor_id) {
-                node_group.insert(anchor_id.to_string(), group_idx);
-            }
+        if let Some(anchor_id) = subgraph_anchor_id(sub, nodes)
+            && nodes.contains_key(anchor_id)
+        {
+            node_group.insert(anchor_id.to_string(), group_idx);
         }
     }
 
@@ -2664,14 +2660,14 @@ fn apply_subgraph_bands(
     for edge in &graph.edges {
         let from_group = node_group.get(&edge.from);
         let to_group = node_group.get(&edge.to);
-        if let (Some(a), Some(b)) = (from_group, to_group) {
-            if a != b {
-                inter_group_edges += 1;
-                let (min_g, max_g) = if a < b { (*a, *b) } else { (*b, *a) };
-                group_links.insert((min_g, max_g));
-                *group_degree.entry(*a).or_insert(0) += 1;
-                *group_degree.entry(*b).or_insert(0) += 1;
-            }
+        if let (Some(a), Some(b)) = (from_group, to_group)
+            && a != b
+        {
+            inter_group_edges += 1;
+            let (min_g, max_g) = if a < b { (*a, *b) } else { (*b, *a) };
+            group_links.insert((min_g, max_g));
+            *group_degree.entry(*a).or_insert(0) += 1;
+            *group_degree.entry(*b).or_insert(0) += 1;
         }
     }
     let max_degree = group_degree.values().copied().max().unwrap_or(0);
@@ -2828,7 +2824,7 @@ fn apply_subgraph_bands(
             let mut best_rows = Vec::new();
             let mut best_area = f32::MAX;
             for rows in 1..=groups.len() {
-                let cols = (groups.len() + rows - 1) / rows;
+                let cols = groups.len().div_ceil(rows);
                 let mut grid: Vec<Vec<usize>> = Vec::new();
                 let mut idx = 0usize;
                 for _ in 0..rows {
@@ -3552,10 +3548,10 @@ fn is_top_level_leaf_state_composite(graph: &Graph, sub: &crate::ir::Subgraph) -
     for other in &graph.subgraphs {
         let o_id = other.id.as_deref().unwrap_or("");
         let o_label = other.label.as_str();
-        if !o_id.is_empty() || !o_label.is_empty() {
-            if sub.nodes.iter().any(|n| n == o_id || n == o_label) {
-                return false;
-            }
+        if (!o_id.is_empty() || !o_label.is_empty())
+            && sub.nodes.iter().any(|n| n == o_id || n == o_label)
+        {
+            return false;
         }
     }
     true
@@ -3679,18 +3675,6 @@ fn subgraph_padding_from_label_with_depth(
     };
 
     (pad_x, pad_y, top_padding)
-}
-fn estimate_subgraph_box_size(
-    graph: &Graph,
-    sub: &crate::ir::Subgraph,
-    nodes: &BTreeMap<String, NodeLayout>,
-    theme: &Theme,
-    config: &LayoutConfig,
-    anchorable: bool,
-) -> Option<(f32, f32, f32, f32)> {
-    estimate_subgraph_box_size_with_nodes(
-        graph, sub, &sub.nodes, nodes, theme, config, anchorable, 0,
-    )
 }
 
 fn estimate_subgraph_box_size_with_nodes(
@@ -4215,12 +4199,11 @@ fn apply_state_subgraph_layouts(
                 continue;
             }
             let b_id = sub_b.id.as_deref().unwrap_or("");
-            if sub_a.nodes.iter().any(|n| n == b_id)
-                || sub_a.nodes.iter().any(|n| n == &sub_b.label)
+            if (sub_a.nodes.iter().any(|n| n == b_id)
+                || sub_a.nodes.iter().any(|n| n == &sub_b.label))
+                && parent_of[j].is_none()
             {
-                if parent_of[j].is_none() {
-                    parent_of[j] = Some(i);
-                }
+                parent_of[j] = Some(i);
             }
         }
     }
@@ -4441,15 +4424,6 @@ fn apply_subgraph_anchors(
             node.y = layout.y + layout.height / 2.0 - size / 2.0;
         }
     }
-}
-
-fn anchor_layout_for_edge(
-    anchor: &NodeLayout,
-    subgraph: &SubgraphLayout,
-    direction: Direction,
-    is_from: bool,
-) -> NodeLayout {
-    anchor_layout_for_edge_toward(anchor, subgraph, direction, is_from, None)
 }
 
 /// Compute (temp_from, temp_to) cluster-edge anchors with each side's face
@@ -5753,7 +5727,7 @@ fn separate_overlapping_sibling_subgraph_rects(
             let Some(&lj) = graph_to_layout.get(&j) else {
                 continue;
             };
-            let (a, b, la, lb) = if subgraphs[li].x <= subgraphs[lj].x {
+            let (_a, b, la, lb) = if subgraphs[li].x <= subgraphs[lj].x {
                 (i, j, li, lj)
             } else {
                 (j, i, lj, li)
@@ -5887,238 +5861,6 @@ fn collect_subgraph_descendant_node_ids(
     }
     for &child in &tree.children[sub_idx] {
         collect_subgraph_descendant_node_ids(tree, graph, child, out);
-    }
-}
-
-/// Phase B (iter 255): constraint-solver Y placement for state diagrams.
-///
-/// Mirrors JS dagre's global rank Y assignment without rewriting the per-
-/// cluster layout pipeline. Algorithm (longest-path with monotonicity):
-///
-///   1. Compute global ranks across the entire state diagram (all edges,
-///      all nodes including cluster members).
-///   2. For each rank R from low to high, compute target Y top-edge as
-///      `max(rank_top_y[R'] + max_height_at_R' + min_gap)` over all edges
-///      whose target is at rank R and source at rank R' < R. This is the
-///      Sugiyama longest-path Y placement in O(V+E).
-///   3. Snap each node's Y to its rank slot's center (preserves vertical
-///      centering within rank for nodes of varying height).
-///
-/// Per-cluster monotonicity is preserved automatically: nodes within a
-/// cluster have monotonic global ranks (a cluster's edges form a DAG-on-
-/// rank), and rank_top_y is monotonic by construction.
-///
-/// Cross-cluster Y alignment is achieved: nodes at the same global rank
-/// across different clusters all get snapped to the same Y center.
-///
-/// Outer dimension preservation: anchored to the existing topmost visible
-/// Y so the diagram top doesn't shift. The bottom may grow or shrink based
-/// on global rank span × min_gap.
-///
-/// Only fires for state diagrams with subgraphs and TB/BT direction.
-fn apply_state_global_rank_y_snap(
-    graph: &Graph,
-    nodes: &mut BTreeMap<String, NodeLayout>,
-    config: &LayoutConfig,
-) {
-    if graph.kind != crate::ir::DiagramKind::State {
-        return;
-    }
-    if is_horizontal(graph.direction) {
-        return;
-    }
-    let global_ranks = crate::layout::ranking::compute_state_global_ranks(graph);
-    if global_ranks.is_empty() {
-        return;
-    }
-
-    // Tunables. Min edge gap is variable per-rank based on the deepest
-    // cluster nesting depth at that rank. JS dagre adds +25 ranksep per
-    // nesting level (see mermaid dagre/index.js:81), so a rank with nodes
-    // 3 levels deep gets +75 over the base. This approximates that.
-    let base_gap: f32 = (config.rank_spacing * 0.55).max(30.0).min(80.0);
-    let depth_boost_per_level: f32 = 25.0;
-
-    // Compute per-rank max node height for slot sizing AND max nesting depth.
-    let tree = SubgraphTree::build(graph);
-    let node_depth: HashMap<String, usize> = nodes
-        .keys()
-        .map(|id| {
-            let mut depth = 0usize;
-            for (sub_idx, sub) in graph.subgraphs.iter().enumerate() {
-                if sub.nodes.contains(id) {
-                    let mut d = 1usize;
-                    let mut cur = sub_idx;
-                    while let Some(parent) = tree.parent.get(cur).copied().flatten() {
-                        d += 1;
-                        cur = parent;
-                    }
-                    depth = depth.max(d);
-                }
-            }
-            (id.clone(), depth)
-        })
-        .collect();
-
-    let mut max_h_per_rank: HashMap<usize, f32> = HashMap::new();
-    let mut max_depth_per_rank: HashMap<usize, usize> = HashMap::new();
-    let mut min_rank = usize::MAX;
-    let mut max_rank = 0usize;
-    for (id, &rank) in &global_ranks {
-        let Some(node) = nodes.get(id) else {
-            continue;
-        };
-        if node.hidden {
-            continue;
-        }
-        let h = max_h_per_rank.entry(rank).or_insert(0.0);
-        *h = h.max(node.height);
-        let d = node_depth.get(id).copied().unwrap_or(0);
-        let entry = max_depth_per_rank.entry(rank).or_insert(0);
-        *entry = (*entry).max(d);
-        min_rank = min_rank.min(rank);
-        max_rank = max_rank.max(rank);
-    }
-    if min_rank == usize::MAX {
-        return;
-    }
-
-    // Anchor to existing topmost visible node Y (preserves outer top edge).
-    let mut anchor_top_y = f32::MAX;
-    for (id, _) in &global_ranks {
-        if let Some(node) = nodes.get(id) {
-            if !node.hidden {
-                anchor_top_y = anchor_top_y.min(node.y);
-            }
-        }
-    }
-    if anchor_top_y == f32::MAX {
-        return;
-    }
-
-    // Group edges by target rank for efficient longest-path lookup.
-    let mut edges_by_target_rank: HashMap<usize, Vec<(usize, f32)>> = HashMap::new();
-    for edge in &graph.edges {
-        let (Some(&r_from), Some(&r_to)) =
-            (global_ranks.get(&edge.from), global_ranks.get(&edge.to))
-        else {
-            continue;
-        };
-        if r_from >= r_to {
-            continue; // skip back-edges and self-loops
-        }
-        edges_by_target_rank
-            .entry(r_to)
-            .or_default()
-            .push((r_from, max_h_per_rank.get(&r_from).copied().unwrap_or(30.0)));
-    }
-
-    // Per-rank min_edge_gap: base_gap + max_depth(R, R-1) * depth_boost.
-    // The gap between two consecutive ranks accounts for the deepest cluster
-    // either contains. This mirrors JS dagre's per-recursion ranksep boost.
-    let gap_for = |r: usize| -> f32 {
-        let d_here = max_depth_per_rank.get(&r).copied().unwrap_or(0);
-        let d_prev = if r > 0 {
-            max_depth_per_rank.get(&(r - 1)).copied().unwrap_or(0)
-        } else {
-            0
-        };
-        let max_d = d_here.max(d_prev);
-        base_gap + (max_d.saturating_sub(1)) as f32 * depth_boost_per_level
-    };
-
-    // Longest-path Y placement: rank_top_y[R] = max over predecessors of
-    // (rank_top_y[R'] + max_h[R'] + gap_for(R)), or fallback to previous
-    // rank's bottom + gap_for(R) if no edge constraint.
-    let mut rank_top_y: HashMap<usize, f32> = HashMap::new();
-    rank_top_y.insert(min_rank, anchor_top_y);
-    for r in (min_rank + 1)..=max_rank {
-        let g = gap_for(r);
-        let mut required_y = f32::MIN;
-        if let Some(preds) = edges_by_target_rank.get(&r) {
-            for (r_pred, _h_pred) in preds {
-                if let Some(&pred_top) = rank_top_y.get(r_pred) {
-                    let pred_h = max_h_per_rank.get(r_pred).copied().unwrap_or(30.0);
-                    required_y = required_y.max(pred_top + pred_h + g);
-                }
-            }
-        }
-        // Fallback: never go above (previous rank's bottom + gap),
-        // which guarantees monotonicity even for ranks unreached by edges.
-        let prev_top = rank_top_y.get(&(r - 1)).copied().unwrap_or(anchor_top_y);
-        let prev_h = max_h_per_rank.get(&(r - 1)).copied().unwrap_or(0.0);
-        let monotonic_floor = prev_top + prev_h + g;
-        let final_y = required_y.max(monotonic_floor);
-        rank_top_y.insert(r, final_y);
-    }
-
-    // Phase B safeguard: do NOT push nodes up. Pre-snap per-cluster layout
-    // is already valid; we only want to push nodes DOWN to enforce cross-
-    // cluster rank alignment. For each rank R, take target_y = MAX(longest-
-    // path target, max original Y at this rank). This preserves original
-    // per-cluster spacing (which is the Right Answer for non-cross-cluster-
-    // constrained ranks) and only nudges Y downward when global ranks
-    // demand it.
-    let mut original_max_y_per_rank: HashMap<usize, f32> = HashMap::new();
-    for (id, &rank) in &global_ranks {
-        let Some(node) = nodes.get(id) else {
-            continue;
-        };
-        if node.hidden {
-            continue;
-        }
-        let entry = original_max_y_per_rank.entry(rank).or_insert(f32::MIN);
-        if node.y > *entry {
-            *entry = node.y;
-        }
-    }
-    // Combine: rank_top_y[R] = max(longest-path target, original max y at R).
-    for r in min_rank..=max_rank {
-        if let Some(&orig_max) = original_max_y_per_rank.get(&r) {
-            let cur = rank_top_y.get(&r).copied().unwrap_or(orig_max);
-            if orig_max > cur {
-                rank_top_y.insert(r, orig_max);
-                // Cascade: any subsequent rank that depends on this one needs
-                // updating. Re-run the longest-path pass for ranks > r.
-                for r2 in (r + 1)..=max_rank {
-                    let prev = rank_top_y.get(&(r2 - 1)).copied().unwrap_or(anchor_top_y);
-                    let prev_h = max_h_per_rank.get(&(r2 - 1)).copied().unwrap_or(0.0);
-                    let g2 = gap_for(r2);
-                    let monotonic_floor = prev + prev_h + g2;
-                    let mut req = monotonic_floor;
-                    if let Some(preds) = edges_by_target_rank.get(&r2) {
-                        for (r_pred, _) in preds {
-                            let pt = rank_top_y.get(r_pred).copied().unwrap_or(anchor_top_y);
-                            let ph = max_h_per_rank.get(r_pred).copied().unwrap_or(30.0);
-                            req = req.max(pt + ph + g2);
-                        }
-                    }
-                    let cur2 = rank_top_y.get(&r2).copied().unwrap_or(req);
-                    if req > cur2 {
-                        rank_top_y.insert(r2, req);
-                    }
-                }
-            }
-        }
-    }
-
-    // Snap each node's Y to its rank slot center, but never UP from current.
-    for (id, &rank) in &global_ranks {
-        let Some(node) = nodes.get_mut(id) else {
-            continue;
-        };
-        if node.hidden {
-            continue;
-        }
-        let Some(&slot_top) = rank_top_y.get(&rank) else {
-            continue;
-        };
-        let slot_h = max_h_per_rank.get(&rank).copied().unwrap_or(node.height);
-        let centered_y = slot_top + (slot_h - node.height) * 0.5;
-        // Never push UP: only adopt new Y if it's >= current.
-        if centered_y > node.y - 0.5 {
-            node.y = centered_y;
-        }
     }
 }
 
@@ -6645,20 +6387,20 @@ fn enforce_cluster_band_separation(
         let g_idx = group_members.len();
         let mut members: Vec<String> = Vec::new();
         for node_id in &sub.nodes {
-            if let Some(node) = nodes.get(node_id) {
-                if !node.hidden {
-                    node_to_group.insert(node_id.clone(), g_idx);
-                    members.push(node_id.clone());
-                }
+            if let Some(node) = nodes.get(node_id)
+                && !node.hidden
+            {
+                node_to_group.insert(node_id.clone(), g_idx);
+                members.push(node_id.clone());
             }
         }
-        if let Some(anchor_id) = subgraph_anchor_id(sub, nodes) {
-            if let Some(node) = nodes.get(anchor_id) {
-                if !node.hidden && !node_to_group.contains_key(anchor_id) {
-                    node_to_group.insert(anchor_id.to_string(), g_idx);
-                    members.push(anchor_id.to_string());
-                }
-            }
+        if let Some(anchor_id) = subgraph_anchor_id(sub, nodes)
+            && let Some(node) = nodes.get(anchor_id)
+            && !node.hidden
+            && !node_to_group.contains_key(anchor_id)
+        {
+            node_to_group.insert(anchor_id.to_string(), g_idx);
+            members.push(anchor_id.to_string());
         }
         if members.is_empty() {
             continue;
@@ -6691,10 +6433,10 @@ fn enforce_cluster_band_separation(
             } else {
                 None
             };
-            if let Some(other_id) = other {
-                if let Some(&g) = node_to_group.get(other_id) {
-                    counts[g] += 1;
-                }
+            if let Some(other_id) = other
+                && let Some(&g) = node_to_group.get(other_id)
+            {
+                counts[g] += 1;
             }
         }
         let max_count = *counts.iter().max().unwrap_or(&0);
@@ -6974,10 +6716,10 @@ fn align_disconnected_top_level_subgraphs(graph: &Graph, nodes: &mut BTreeMap<St
     for bound in &bounds {
         let min_main = if horizontal { bound.min_x } else { bound.min_y };
         let max_main = if horizontal { bound.max_x } else { bound.max_y };
-        if let Some(prev) = prev_max {
-            if min_main < prev {
-                return;
-            }
+        if let Some(prev) = prev_max
+            && min_main < prev
+        {
+            return;
         }
         prev_max = Some(max_main);
     }
@@ -7003,13 +6745,13 @@ fn align_disconnected_top_level_subgraphs(graph: &Graph, nodes: &mut BTreeMap<St
                 }
             }
         }
-        if let Some(anchor_id) = bound.anchor_id.as_deref() {
-            if let Some(node) = nodes.get_mut(anchor_id) {
-                if horizontal {
-                    node.y += delta;
-                } else {
-                    node.x += delta;
-                }
+        if let Some(anchor_id) = bound.anchor_id.as_deref()
+            && let Some(node) = nodes.get_mut(anchor_id)
+        {
+            if horizontal {
+                node.y += delta;
+            } else {
+                node.x += delta;
             }
         }
     }
@@ -7071,7 +6813,7 @@ fn align_disconnected_components(
                 }
             }
         }
-        if comp.len() > 0 {
+        if !comp.is_empty() {
             components.push(comp);
         }
     }

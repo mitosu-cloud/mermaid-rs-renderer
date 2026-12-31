@@ -70,10 +70,10 @@ pub(super) fn decode_mermaid_entities(text: &str) -> String {
         .replace_all(text, |caps: &regex::Captures| {
             let token = &caps[1];
             // Numeric: parse as u32 codepoint
-            if let Ok(n) = token.parse::<u32>() {
-                if let Some(c) = char::from_u32(n) {
-                    return c.to_string();
-                }
+            if let Ok(n) = token.parse::<u32>()
+                && let Some(c) = char::from_u32(n)
+            {
+                return c.to_string();
             }
             // Named entity lookup
             if let Some(c) = named_entity(token) {

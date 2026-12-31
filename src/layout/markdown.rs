@@ -22,7 +22,7 @@ pub fn parse_markdown_spans(input: &str) -> Vec<TextSpan> {
             }
 
             // Try to find matching closing delimiter
-            if star_count >= 1 && star_count <= 3 && i < len {
+            if (1..=3).contains(&star_count) && i < len {
                 let delim_len = star_count.min(3);
                 if let Some(close_pos) = find_closing_delimiter(&chars, i, delim_len) {
                     // Push any accumulated text
@@ -54,7 +54,7 @@ pub fn parse_markdown_spans(input: &str) -> Vec<TextSpan> {
                     // Handle any extra stars from the opening (> 3)
                     let extra_open = star_count.saturating_sub(3);
                     if extra_open > 0 {
-                        current.extend(std::iter::repeat('*').take(extra_open));
+                        current.extend(std::iter::repeat_n('*', extra_open));
                     }
 
                     if !inner.is_empty() {

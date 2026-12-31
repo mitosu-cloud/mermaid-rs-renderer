@@ -455,7 +455,9 @@ pub enum SequenceArrowHead {
 /// Curve interpolation types for edge paths, matching official Mermaid v11.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[derive(Default)]
 pub enum CurveType {
+    #[default]
     Basis,
     Linear,
     Step,
@@ -468,12 +470,6 @@ pub enum CurveType {
     BumpX,
     BumpY,
     CatmullRom,
-}
-
-impl Default for CurveType {
-    fn default() -> Self {
-        CurveType::Basis
-    }
 }
 
 impl CurveType {

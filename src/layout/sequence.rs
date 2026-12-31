@@ -172,10 +172,10 @@ pub(super) fn compute_sequence_layout(
         let hi_w = actor_widths[hi];
         let required = message_w + ACTOR_MARGIN - lo_w / 2.0 - hi_w / 2.0;
         let required = required.max(ACTOR_MARGIN);
-        if let Some(slot) = gap_widths.get_mut(lo) {
-            if *slot < required {
-                *slot = required;
-            }
+        if let Some(slot) = gap_widths.get_mut(lo)
+            && *slot < required
+        {
+            *slot = required;
         }
     }
     // Box-transition padding: JS adds extra padding to actor gaps when
@@ -998,7 +998,7 @@ pub(super) fn compute_sequence_layout(
                     .sections
                     .first()
                     .and_then(|s| s.label.as_ref())
-                    .map(|s| s.clone())
+                    .cloned()
             } else {
                 None
             };
@@ -1102,7 +1102,7 @@ pub(super) fn compute_sequence_layout(
         .iter()
         .filter_map(|id| nodes.get(id))
         .map(|node| {
-            let y1 = if let Some(&cy) = lifecycle_create.get(&node.id) {
+            let y1 = if let Some(&_cy) = lifecycle_create.get(&node.id) {
                 // Lifeline starts just below the (repositioned) top actor box.
                 node.y + node.height
             } else {
@@ -1285,7 +1285,7 @@ pub(super) fn compute_sequence_layout(
         for (idx, edge) in graph.edges.iter().enumerate() {
             if let (Some(from), Some(y)) = (nodes.get(&edge.from), message_ys.get(idx).copied()) {
                 let from_x = from.x + from.width / 2.0;
-                let to_x = nodes
+                let _to_x = nodes
                     .get(&edge.to)
                     .map(|node| node.x + node.width / 2.0)
                     .unwrap_or(from_x);

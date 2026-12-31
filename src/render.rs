@@ -568,8 +568,7 @@ pub fn render_svg(layout: &Layout, theme: &Theme, config: &LayoutConfig) -> Stri
                 let label_y = subgraph.y + header_h / 2.0;
                 let weight = subgraph.style.font_weight.as_deref().unwrap_or("600");
                 svg.push_str(&text_block_svg_with_font_attrs(
-                    label_x,
-                    label_y,
+                    (label_x, label_y),
                     &subgraph.label_block,
                     theme,
                     config,
@@ -1198,17 +1197,17 @@ pub fn render_svg(layout: &Layout, theme: &Theme, config: &LayoutConfig) -> Stri
             ));
 
             if overlay_flowchart {
-                if edge.arrow_start {
-                    if let Some(point) = render_points.first().copied() {
-                        let angle = edge_endpoint_angle(&render_points, true);
-                        overlay_arrows.push((true, point, angle, stroke.clone(), stroke_width));
-                    }
+                if edge.arrow_start
+                    && let Some(point) = render_points.first().copied()
+                {
+                    let angle = edge_endpoint_angle(&render_points, true);
+                    overlay_arrows.push((true, point, angle, stroke.clone(), stroke_width));
                 }
-                if edge.arrow_end {
-                    if let Some(point) = render_points.last().copied() {
-                        let angle = edge_endpoint_angle(&render_points, false);
-                        overlay_arrows.push((false, point, angle, stroke.clone(), stroke_width));
-                    }
+                if edge.arrow_end
+                    && let Some(point) = render_points.last().copied()
+                {
+                    let angle = edge_endpoint_angle(&render_points, false);
+                    overlay_arrows.push((false, point, angle, stroke.clone(), stroke_width));
                 }
             }
 
@@ -1570,12 +1569,7 @@ pub fn render_svg(layout: &Layout, theme: &Theme, config: &LayoutConfig) -> Stri
                     }
                 } else if layout.kind == crate::ir::DiagramKind::Er {
                     render_er_node_label(node, theme, config).unwrap_or_else(|| {
-                        if node
-                            .label
-                            .lines
-                            .iter()
-                            .any(|line| is_divider_text_line(line))
-                        {
+                        if node.label.lines.iter().any(is_divider_text_line) {
                             text_block_svg_class(
                                 node,
                                 theme,
@@ -1606,12 +1600,7 @@ pub fn render_svg(layout: &Layout, theme: &Theme, config: &LayoutConfig) -> Stri
                         node.style.text_color.as_deref(),
                         false,
                     )
-                } else if node
-                    .label
-                    .lines
-                    .iter()
-                    .any(|line| is_divider_text_line(line))
-                {
+                } else if node.label.lines.iter().any(is_divider_text_line) {
                     text_block_svg_class(node, theme, config, node.style.text_color.as_deref())
                 } else if layout.kind == crate::ir::DiagramKind::State {
                     text_block_svg_with_font_size(
@@ -1680,12 +1669,7 @@ pub fn render_svg(layout: &Layout, theme: &Theme, config: &LayoutConfig) -> Stri
                 || footbox.id.starts_with("__start_")
                 || footbox.id.starts_with("__end_");
             if !hide_label {
-                let label_svg = if footbox
-                    .label
-                    .lines
-                    .iter()
-                    .any(|line| is_divider_text_line(line))
-                {
+                let label_svg = if footbox.label.lines.iter().any(is_divider_text_line) {
                     text_block_svg_class(
                         footbox,
                         theme,
@@ -4331,13 +4315,14 @@ fn render_gantt(
     }
 
     // Today marker: a vertical dashed red line at the current date position.
-    if let Some(today_x) = layout.today_x {
-        if today_x >= layout.chart_x && today_x <= layout.chart_x + layout.chart_width {
-            svg.push_str(&format!(
+    if let Some(today_x) = layout.today_x
+        && today_x >= layout.chart_x
+        && today_x <= layout.chart_x + layout.chart_width
+    {
+        svg.push_str(&format!(
                 "<line x1=\"{:.2}\" y1=\"{:.2}\" x2=\"{:.2}\" y2=\"{:.2}\" stroke=\"#d33\" stroke-width=\"1.5\" stroke-dasharray=\"3,3\"/>",
                 today_x, layout.chart_y, today_x, layout.chart_y + layout.chart_height
             ));
-        }
     }
 
     svg
@@ -5291,36 +5276,8 @@ fn text_block_svg_with_font_size(
     text
 }
 
-fn text_block_svg_with_font_size_weight(
-    x: f32,
-    y: f32,
-    label: &TextBlock,
-    theme: &Theme,
-    config: &LayoutConfig,
-    font_size: f32,
-    anchor: &str,
-    override_color: Option<&str>,
-    font_weight: Option<&str>,
-    baseline: bool,
-) -> String {
-    text_block_svg_with_font_attrs(
-        x,
-        y,
-        label,
-        theme,
-        config,
-        font_size,
-        anchor,
-        override_color,
-        font_weight,
-        None,
-        baseline,
-    )
-}
-
 fn text_block_svg_with_font_attrs(
-    x: f32,
-    y: f32,
+    position: (f32, f32),
     label: &TextBlock,
     theme: &Theme,
     config: &LayoutConfig,
@@ -5331,6 +5288,8 @@ fn text_block_svg_with_font_attrs(
     font_style: Option<&str>,
     baseline: bool,
 ) -> String {
+    let (x, y) = position;
+
     let total_height = label.lines.len() as f32 * font_size * config.label_line_height;
     let start_y = if baseline {
         y
@@ -6273,12 +6232,7 @@ fn divider_lines_svg(
     line_height: f32,
     extend_to_border: bool,
 ) -> String {
-    if !node
-        .label
-        .lines
-        .iter()
-        .any(|line| is_divider_text_line(line))
-    {
+    if !node.label.lines.iter().any(is_divider_text_line) {
         return String::new();
     }
 
@@ -6510,12 +6464,11 @@ fn render_er_node(
     let mut max_name_width = 0.0f32;
     let mut max_badge_width = 0.0f32;
     for attr in &attrs {
-        if !attr.data_type.is_empty() {
-            if let Some(width) =
+        if !attr.data_type.is_empty()
+            && let Some(width) =
                 text_metrics::measure_text_width(&attr.data_type, font_size, &theme.font_family)
-            {
-                max_type_width = max_type_width.max(width);
-            }
+        {
+            max_type_width = max_type_width.max(width);
         }
         if let Some(width) =
             text_metrics::measure_text_width(&attr.name, font_size, &theme.font_family)
@@ -7711,7 +7664,7 @@ fn shape_svg_inner(
             );
             // Fold triangle overlay.
             let fx = x + w - fold;
-            let fy = y + h - fold;
+            let _fy = y + h - fold;
             let fold_path = format!(
                 "M {fx:.2} {fy2:.2} h {f:.2} v {nf:.2} Z",
                 fy2 = y + h,
@@ -7995,7 +7948,7 @@ fn shape_svg_inner(
         crate::ir::NodeShape::Cloud => {
             // Cloud shape using overlapping elliptical arcs.
             let sw = node.style.stroke_width.unwrap_or(1.0);
-            let cx = x + w / 2.0;
+            let _cx = x + w / 2.0;
             let cy = y + h / 2.0;
             let rx = w / 2.0;
             let ry = h / 2.0;
@@ -8813,12 +8766,12 @@ fn wrap_by_chars(text: &str, max_chars: usize) -> Vec<String> {
     }
     let mut lines: Vec<String> = Vec::new();
     for word in text.split_whitespace() {
-        if let Some(last) = lines.last_mut() {
-            if last.len() + 1 + word.len() <= max_chars {
-                last.push(' ');
-                last.push_str(word);
-                continue;
-            }
+        if let Some(last) = lines.last_mut()
+            && last.len() + 1 + word.len() <= max_chars
+        {
+            last.push(' ');
+            last.push_str(word);
+            continue;
         }
         lines.push(word.to_string());
     }
