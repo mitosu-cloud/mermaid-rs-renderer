@@ -299,10 +299,10 @@ fn resolve_center_labels(
         let edge = &edges[idx];
         let mut anchors: Vec<(f32, f32, f32, f32)> = Vec::new();
 
-        if let Some((ax, ay)) = edges[idx].label_anchor {
-            if let Some(candidate) = edge_label_anchor_from_point(edge, (ax, ay)) {
-                push_anchor_unique(&mut anchors, candidate);
-            }
+        if let Some((ax, ay)) = edges[idx].label_anchor
+            && let Some(candidate) = edge_label_anchor_from_point(edge, (ax, ay))
+        {
+            push_anchor_unique(&mut anchors, candidate);
         }
         if let Some(bundle_fraction) = bundle_fractions.get(idx).and_then(|fraction| *fraction) {
             let side_bias = [0.0, -0.08, 0.08];
@@ -416,17 +416,18 @@ fn resolve_center_labels(
                 let penalty = label_penalties(
                     rect,
                     (anchor_x, anchor_y),
-                    label.width,
-                    label.height,
+                    (label.width, label.height),
                     kind,
-                    &occupied,
-                    &occupied_grid,
-                    node_obstacle_count,
-                    &edge_obstacles,
-                    &edge_grid,
+                    &LabelObstacles {
+                        occupied: &occupied,
+                        occupied_grid: &occupied_grid,
+                        node_obstacle_count,
+                        edge_obstacles: &edge_obstacles,
+                        edge_grid: &edge_grid,
+                        bounds,
+                    },
                     idx,
                     &edge.points,
-                    bounds,
                 );
                 let overlap_pressure = penalty.0;
                 let edge_dist = point_polyline_distance(center, &edge.points);
@@ -497,8 +498,8 @@ fn resolve_center_labels(
         for anchor in &anchors {
             if evaluate_candidates(
                 *anchor,
-                &tangent_steps,
-                &normal_steps,
+                tangent_steps,
+                normal_steps,
                 center_max_gap,
                 &mut best_penalty,
                 &mut best_pos,
@@ -510,8 +511,8 @@ fn resolve_center_labels(
             for anchor in &anchors {
                 evaluate_candidates(
                     *anchor,
-                    &tangent_steps,
-                    &normal_steps,
+                    tangent_steps,
+                    normal_steps,
                     None,
                     &mut best_penalty,
                     &mut best_pos,
@@ -554,8 +555,8 @@ fn resolve_center_labels(
             for anchor in &anchors {
                 if evaluate_candidates(
                     *anchor,
-                    &tangent_steps_wide,
-                    &normal_steps_wide,
+                    tangent_steps_wide,
+                    normal_steps_wide,
                     center_max_gap,
                     &mut best_penalty,
                     &mut best_pos,
@@ -567,8 +568,8 @@ fn resolve_center_labels(
                 for anchor in &anchors {
                     evaluate_candidates(
                         *anchor,
-                        &tangent_steps_wide,
-                        &normal_steps_wide,
+                        tangent_steps_wide,
+                        normal_steps_wide,
                         None,
                         &mut best_penalty,
                         &mut best_pos,
@@ -1318,17 +1319,18 @@ fn tighten_center_label_gaps(
             let mut current_cost = label_penalties(
                 current_rect,
                 (current_anchor.0, current_anchor.1),
-                label.width,
-                label.height,
+                (label.width, label.height),
                 kind,
-                &occupied,
-                &occupied_grid,
-                node_obstacle_count,
-                &edge_obstacles,
-                &edge_grid,
+                &LabelObstacles {
+                    occupied: &occupied,
+                    occupied_grid: &occupied_grid,
+                    node_obstacle_count,
+                    edge_obstacles: &edge_obstacles,
+                    edge_grid: &edge_grid,
+                    bounds,
+                },
                 idx,
                 &edge_points,
-                bounds,
             );
             current_cost.0 +=
                 center_label_gap_penalty(current_gap, target_gap, soft_max_gap, hard_max_gap);
@@ -1371,17 +1373,18 @@ fn tighten_center_label_gaps(
                 let mut cost = label_penalties(
                     rect,
                     (anchor.0, anchor.1),
-                    label.width,
-                    label.height,
+                    (label.width, label.height),
                     kind,
-                    &occupied,
-                    &occupied_grid,
-                    node_obstacle_count,
-                    &edge_obstacles,
-                    &edge_grid,
+                    &LabelObstacles {
+                        occupied: &occupied,
+                        occupied_grid: &occupied_grid,
+                        node_obstacle_count,
+                        edge_obstacles: &edge_obstacles,
+                        edge_grid: &edge_grid,
+                        bounds,
+                    },
                     idx,
                     &edge_points,
-                    bounds,
                 );
                 cost.0 += center_label_gap_penalty(gap, target_gap, soft_max_gap, hard_max_gap);
                 let dx = center.0 - current_center.0;
@@ -1653,7 +1656,7 @@ fn solve_flowchart_component_assignment(
 
                 let mut assignments = state.assignments.clone();
                 assignments.push((entry_idx, cand_idx));
-                assignments.sort_unstable_by(|a, b| a.0.cmp(&b.0));
+                assignments.sort_unstable_by_key(|a| a.0);
                 let mut rects = state.rects.clone();
                 rects.push(cand.rect);
                 next.push(FlowchartBeamState {
@@ -2408,16 +2411,16 @@ fn resolve_endpoint_labels(
                 true,
                 kind,
                 end_label_offset,
-                label_w,
-                label_h,
-                endpoint_pad_x,
-                endpoint_pad_y,
-                &endpoint_occupied,
-                &endpoint_grid,
-                endpoint_node_obstacle_count,
-                &edge_obstacles,
-                &endpoint_edge_grid,
-                bounds,
+                (label_w, label_h),
+                (endpoint_pad_x, endpoint_pad_y),
+                &LabelObstacles {
+                    occupied: &endpoint_occupied,
+                    occupied_grid: &endpoint_grid,
+                    node_obstacle_count: endpoint_node_obstacle_count,
+                    edge_obstacles: &edge_obstacles,
+                    edge_grid: &endpoint_edge_grid,
+                    bounds,
+                },
             ) {
                 edges[idx].start_label_anchor = Some((x, y));
                 let rect = (
@@ -2446,16 +2449,16 @@ fn resolve_endpoint_labels(
                 false,
                 kind,
                 end_label_offset,
-                label_w,
-                label_h,
-                endpoint_pad_x,
-                endpoint_pad_y,
-                &endpoint_occupied,
-                &endpoint_grid,
-                endpoint_node_obstacle_count,
-                &edge_obstacles,
-                &endpoint_edge_grid,
-                bounds,
+                (label_w, label_h),
+                (endpoint_pad_x, endpoint_pad_y),
+                &LabelObstacles {
+                    occupied: &endpoint_occupied,
+                    occupied_grid: &endpoint_grid,
+                    node_obstacle_count: endpoint_node_obstacle_count,
+                    edge_obstacles: &edge_obstacles,
+                    edge_grid: &endpoint_edge_grid,
+                    bounds,
+                },
             ) {
                 edges[idx].end_label_anchor = Some((x, y));
                 let rect = (
@@ -3221,21 +3224,35 @@ fn center_label_hard_max_gap(kind: DiagramKind) -> Option<f32> {
     }
 }
 
+#[derive(Clone, Copy)]
+struct LabelObstacles<'a> {
+    occupied: &'a [Rect],
+    occupied_grid: &'a ObstacleGrid,
+    node_obstacle_count: usize,
+    edge_obstacles: &'a [EdgeObstacle],
+    edge_grid: &'a ObstacleGrid,
+    bounds: Option<(f32, f32)>,
+}
+
 fn label_penalties(
     rect: Rect,
     anchor: (f32, f32),
-    label_w: f32,
-    label_h: f32,
+    label_size: (f32, f32),
     kind: DiagramKind,
-    occupied: &[Rect],
-    occupied_grid: &ObstacleGrid,
-    node_obstacle_count: usize,
-    edge_obstacles: &[EdgeObstacle],
-    edge_grid: &ObstacleGrid,
+    obstacles: &LabelObstacles<'_>,
     edge_idx: usize,
     own_edge_points: &[(f32, f32)],
-    bounds: Option<(f32, f32)>,
 ) -> (f32, f32) {
+    let (label_w, label_h) = label_size;
+    let LabelObstacles {
+        occupied,
+        occupied_grid,
+        node_obstacle_count,
+        edge_obstacles,
+        edge_grid,
+        bounds,
+    } = *obstacles;
+
     let area = (label_w * label_h).max(1.0);
     let mut overlap = 0.0;
     let label_weight = if kind == DiagramKind::Flowchart {
@@ -3388,17 +3405,21 @@ fn edge_endpoint_label_position_with_avoid(
     start: bool,
     kind: DiagramKind,
     offset: f32,
-    label_w: f32,
-    label_h: f32,
-    pad_x: f32,
-    pad_y: f32,
-    occupied: &[Rect],
-    occupied_grid: &ObstacleGrid,
-    node_obstacle_count: usize,
-    edge_obstacles: &[EdgeObstacle],
-    edge_grid: &ObstacleGrid,
-    bounds: Option<(f32, f32)>,
+    label_size: (f32, f32),
+    padding: (f32, f32),
+    obstacles: &LabelObstacles<'_>,
 ) -> Option<(f32, f32)> {
+    let (label_w, label_h) = label_size;
+    let LabelObstacles {
+        occupied,
+        occupied_grid,
+        node_obstacle_count,
+        edge_obstacles,
+        edge_grid,
+        bounds,
+    } = *obstacles;
+    let (pad_x, pad_y) = padding;
+
     if edge.points.len() < 2 {
         return None;
     }
@@ -3455,17 +3476,18 @@ fn edge_endpoint_label_position_with_avoid(
             let mut penalty = label_penalties(
                 rect,
                 (anchor_x, anchor_y),
-                label_w,
-                label_h,
+                (label_w, label_h),
                 kind,
-                occupied,
-                occupied_grid,
-                node_obstacle_count,
-                edge_obstacles,
-                edge_grid,
+                &LabelObstacles {
+                    occupied,
+                    occupied_grid,
+                    node_obstacle_count,
+                    edge_obstacles,
+                    edge_grid,
+                    bounds,
+                },
                 edge_idx,
                 &edge.points,
-                bounds,
             );
             // Keep endpoint labels near the endpoint along their carrying edge.
             // This prevents class/state endpoint labels from drifting deep into
@@ -3578,32 +3600,34 @@ mod tests {
         let touch = label_penalties(
             rect_touch,
             (20.0, 15.0),
-            20.0,
-            10.0,
+            (20.0, 10.0),
             DiagramKind::Flowchart,
-            &occupied,
-            &occupied_grid,
-            0,
-            &edge_obstacles,
-            &edge_grid,
+            &LabelObstacles {
+                occupied: &occupied,
+                occupied_grid: &occupied_grid,
+                node_obstacle_count: 0,
+                edge_obstacles: &edge_obstacles,
+                edge_grid: &edge_grid,
+                bounds: None,
+            },
             0,
             &edge_points,
-            None,
         );
         let clear = label_penalties(
             rect_clear,
             (20.0, 15.0),
-            20.0,
-            10.0,
+            (20.0, 10.0),
             DiagramKind::Flowchart,
-            &occupied,
-            &occupied_grid,
-            0,
-            &edge_obstacles,
-            &edge_grid,
+            &LabelObstacles {
+                occupied: &occupied,
+                occupied_grid: &occupied_grid,
+                node_obstacle_count: 0,
+                edge_obstacles: &edge_obstacles,
+                edge_grid: &edge_grid,
+                bounds: None,
+            },
             0,
             &edge_points,
-            None,
         );
 
         assert!(
@@ -3626,32 +3650,34 @@ mod tests {
         let near = label_penalties(
             rect_near,
             (20.0, 15.0),
-            20.0,
-            10.0,
+            (20.0, 10.0),
             DiagramKind::Flowchart,
-            &occupied,
-            &occupied_grid,
-            0,
-            &edge_obstacles,
-            &edge_grid,
+            &LabelObstacles {
+                occupied: &occupied,
+                occupied_grid: &occupied_grid,
+                node_obstacle_count: 0,
+                edge_obstacles: &edge_obstacles,
+                edge_grid: &edge_grid,
+                bounds: None,
+            },
             0,
             &edge_points,
-            None,
         );
         let far = label_penalties(
             rect_far,
             (20.0, 15.0),
-            20.0,
-            10.0,
+            (20.0, 10.0),
             DiagramKind::Flowchart,
-            &occupied,
-            &occupied_grid,
-            0,
-            &edge_obstacles,
-            &edge_grid,
+            &LabelObstacles {
+                occupied: &occupied,
+                occupied_grid: &occupied_grid,
+                node_obstacle_count: 0,
+                edge_obstacles: &edge_obstacles,
+                edge_grid: &edge_grid,
+                bounds: None,
+            },
             0,
             &edge_points,
-            None,
         );
 
         assert!(
@@ -3674,32 +3700,34 @@ mod tests {
         let touch = label_penalties(
             rect_touch_foreign,
             (34.0, 15.0),
-            20.0,
-            10.0,
+            (20.0, 10.0),
             DiagramKind::Flowchart,
-            &occupied,
-            &occupied_grid,
-            0,
-            &edge_obstacles,
-            &edge_grid,
+            &LabelObstacles {
+                occupied: &occupied,
+                occupied_grid: &occupied_grid,
+                node_obstacle_count: 0,
+                edge_obstacles: &edge_obstacles,
+                edge_grid: &edge_grid,
+                bounds: None,
+            },
             0,
             &own_edge_points,
-            None,
         );
         let clear = label_penalties(
             rect_clear_foreign,
             (70.0, 15.0),
-            20.0,
-            10.0,
+            (20.0, 10.0),
             DiagramKind::Flowchart,
-            &occupied,
-            &occupied_grid,
-            0,
-            &edge_obstacles,
-            &edge_grid,
+            &LabelObstacles {
+                occupied: &occupied,
+                occupied_grid: &occupied_grid,
+                node_obstacle_count: 0,
+                edge_obstacles: &edge_obstacles,
+                edge_grid: &edge_grid,
+                bounds: None,
+            },
             0,
             &own_edge_points,
-            None,
         );
 
         assert!(
@@ -3862,16 +3890,16 @@ mod tests {
             true,
             DiagramKind::Class,
             offset,
-            12.0,
-            16.0,
-            3.2,
-            1.6,
-            &occupied,
-            &occupied_grid,
-            0,
-            &edge_obstacles,
-            &edge_grid,
-            None,
+            (12.0, 16.0),
+            (3.2, 1.6),
+            &LabelObstacles {
+                occupied: &occupied,
+                occupied_grid: &occupied_grid,
+                node_obstacle_count: 0,
+                edge_obstacles: &edge_obstacles,
+                edge_grid: &edge_grid,
+                bounds: None,
+            },
         )
         .expect("expected endpoint anchor");
         assert!(

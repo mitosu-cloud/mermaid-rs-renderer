@@ -70,7 +70,7 @@ pub(super) fn order_rank_nodes(
 
     update_positions(rank_nodes, &mut positions);
 
-    let sort_bucket = |bucket: &mut Vec<String>,
+    let sort_bucket = |bucket: &mut [String],
                        neighbors: &HashMap<String, Vec<String>>,
                        positions: &HashMap<String, usize>| {
         let current_positions: HashMap<String, usize> = bucket
@@ -158,7 +158,7 @@ fn pair_crossings(
 }
 
 fn transpose_bucket(
-    bucket: &mut Vec<String>,
+    bucket: &mut [String],
     neighbors: &HashMap<String, Vec<String>>,
     positions: &HashMap<String, usize>,
     node_order: &HashMap<String, usize>,
@@ -222,6 +222,7 @@ pub(super) fn median_position(
 /// algorithm dagre uses — instead of plain topological sort. Network
 /// simplex produces a tight, low-edge-length ranking where same-rank
 /// nodes across clusters are aligned at consistent ranks.
+#[cfg(test)]
 pub(super) fn compute_state_global_ranks(graph: &crate::ir::Graph) -> HashMap<String, usize> {
     let all_ids: Vec<String> = graph.nodes.keys().cloned().collect();
     super::network_simplex::compute_ranks_network_simplex(&all_ids, &graph.edges, &graph.node_order)
@@ -322,7 +323,7 @@ pub(super) fn compute_ranks_subset(
         for id in &set {
             if !processed.contains(id) {
                 let key = order_key(id.as_str());
-                if best.as_ref().map_or(true, |(bk, _)| key < *bk) {
+                if best.as_ref().is_none_or(|(bk, _)| key < *bk) {
                     best = Some((key, id.clone()));
                 }
             }

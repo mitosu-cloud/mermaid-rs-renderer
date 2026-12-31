@@ -1,6 +1,6 @@
-/// Minimal FontAwesome icon subset as SVG path data.
-/// Each icon is stored as (viewbox_size, path_d) where viewbox is assumed square.
-/// Icons are from FontAwesome Free (CC BY 4.0 / MIT license).
+//! Minimal FontAwesome icon subset as SVG path data.
+//! Each icon is stored as (viewbox_size, path_d) where viewbox is assumed square.
+//! Icons are from FontAwesome Free (CC BY 4.0 / MIT license).
 
 /// Look up a FontAwesome icon by name, returning (viewbox_width, viewbox_height, path_d).
 /// Supports `fa:name` prefix format.

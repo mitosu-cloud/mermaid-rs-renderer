@@ -22,6 +22,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use crate::config::LayoutConfig;
 use crate::ir::{Direction, Graph};
+#[cfg(test)]
 use crate::layout::brandes_kopf;
 use crate::layout::types::NodeLayout;
 
@@ -29,6 +30,7 @@ use crate::layout::types::NodeLayout;
 /// X and Y positions for nodes participating in the global graph.
 /// Falls back gracefully (no-op) for diagrams without the structure
 /// dagre expects.
+#[cfg(test)]
 pub(super) fn apply_state_dagre_positions(
     graph: &Graph,
     nodes: &mut BTreeMap<String, NodeLayout>,
@@ -296,16 +298,15 @@ pub(super) fn apply_state_compound_dagre_layout(
             }
         }
 
-        if let Some(&target_top) = node_top.get(target_id) {
-            if let Some(top_end_id) = end_marker_for_subgraph(graph, target_top) {
-                if nodes.contains_key(top_end_id.as_str()) {
-                    let center = deep_regular_center.unwrap_or_else(|| {
-                        target_center + config.rank_spacing + node_height(nodes, target_id)
-                    });
-                    set_center_y(nodes, &top_end_id, center);
-                    align_root_end_with_cluster_exit(graph, nodes, target_top, center, config);
-                }
-            }
+        if let Some(&target_top) = node_top.get(target_id)
+            && let Some(top_end_id) = end_marker_for_subgraph(graph, target_top)
+            && nodes.contains_key(top_end_id.as_str())
+        {
+            let center = deep_regular_center.unwrap_or_else(|| {
+                target_center + config.rank_spacing + node_height(nodes, target_id)
+            });
+            set_center_y(nodes, &top_end_id, center);
+            align_root_end_with_cluster_exit(graph, nodes, target_top, center, config);
         }
     }
 

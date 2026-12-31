@@ -11,7 +11,6 @@ pub(super) fn compute_architecture_layout(
     const GROUP_PAD_X: f32 = 40.0;
     const GROUP_PAD_TOP: f32 = 44.0;
     const GROUP_PAD_BOTTOM: f32 = 52.0;
-    const GROUP_GAP_Y: f32 = 48.0;
     const GROUP_STROKE: &str = "hsl(240, 60%, 86.2745098039%)";
     const ICON_FILL: &str = "#087ebf";
 

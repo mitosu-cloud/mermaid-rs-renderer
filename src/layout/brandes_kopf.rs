@@ -170,13 +170,12 @@ fn mark_type1_conflicts(g: &LayeredGraph) -> HashSet<(String, String)> {
                 let mut found_virt = false;
                 let mut max_k = -1i64;
                 for u in &preds {
-                    if g.virtual_nodes.contains(*u) {
-                        if let Some(&p) = pos[prev_r].get(u) {
-                            if (p as i64) > max_k {
-                                max_k = p as i64;
-                                found_virt = true;
-                            }
-                        }
+                    if g.virtual_nodes.contains(*u)
+                        && let Some(&p) = pos[prev_r].get(u)
+                        && (p as i64) > max_k
+                    {
+                        max_k = p as i64;
+                        found_virt = true;
                     }
                 }
                 if found_virt {
@@ -302,7 +301,7 @@ fn vertical_alignment(
     let layer_order = layer_indices(g, vd);
     for &r in &layer_order {
         // Skip the first layer in this direction (no neighbors to align with)
-        let neighbor_r = (r as i32 + neighbor_rank_offset) as i32;
+        let neighbor_r = r as i32 + neighbor_rank_offset;
         if neighbor_r < 0 || (neighbor_r as usize) >= g.layers.len() {
             continue;
         }

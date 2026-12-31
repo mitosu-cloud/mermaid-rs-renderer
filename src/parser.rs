@@ -477,26 +477,26 @@ fn parse_edge_metadata_line(line: &str) -> Option<(String, Option<crate::ir::Cur
 fn apply_at_node_metadata(graph: &mut Graph, token: &str) {
     let (base, _classes) = split_inline_classes(token);
     let trimmed = base.trim();
-    if let Some(meta) = parse_at_shape_syntax(trimmed) {
-        if let Some(node) = graph.nodes.get_mut(&meta.id) {
-            if meta.img.is_some() {
-                node.img = meta.img;
-            }
-            if meta.img_w.is_some() {
-                node.img_w = meta.img_w;
-            }
-            if meta.img_h.is_some() {
-                node.img_h = meta.img_h;
-            }
-            if meta.img_pos.is_some() {
-                node.img_pos = meta.img_pos;
-            }
-            if meta.constraint.is_some() {
-                node.constraint = meta.constraint;
-            }
-            if meta.icon.is_some() {
-                node.icon = meta.icon;
-            }
+    if let Some(meta) = parse_at_shape_syntax(trimmed)
+        && let Some(node) = graph.nodes.get_mut(&meta.id)
+    {
+        if meta.img.is_some() {
+            node.img = meta.img;
+        }
+        if meta.img_w.is_some() {
+            node.img_w = meta.img_w;
+        }
+        if meta.img_h.is_some() {
+            node.img_h = meta.img_h;
+        }
+        if meta.img_pos.is_some() {
+            node.img_pos = meta.img_pos;
+        }
+        if meta.constraint.is_some() {
+            node.constraint = meta.constraint;
+        }
+        if meta.icon.is_some() {
+            node.icon = meta.icon;
         }
     }
 }
@@ -2904,10 +2904,10 @@ fn parse_journey_diagram(input: &str) -> Result<ParseOutput> {
                 Some(node_label),
                 Some(crate::ir::NodeShape::Rectangle),
             );
-            if let Some(score) = score {
-                if let Some(node) = graph.nodes.get_mut(&node_id) {
-                    node.value = Some(score);
-                }
+            if let Some(score) = score
+                && let Some(node) = graph.nodes.get_mut(&node_id)
+            {
+                node.value = Some(score);
             }
             if let Some(idx) = current_section
                 && let Some(subgraph) = graph.subgraphs.get_mut(idx)
@@ -4879,16 +4879,16 @@ fn parse_architecture_diagram(input: &str) -> Result<ParseOutput> {
                         label: label.clone(),
                         nodes: Vec::new(),
                         direction: None,
-                        icon: icon,
+                        icon,
                         markdown_label: false,
                     });
                     groups.insert(id, graph.subgraphs.len() - 1);
                 } else {
                     graph.ensure_node(&id, Some(label), Some(crate::ir::NodeShape::Rectangle));
-                    if let Some(icon_type) = icon {
-                        if let Some(node) = graph.nodes.get_mut(&id) {
-                            node.icon = Some(icon_type);
-                        }
+                    if let Some(icon_type) = icon
+                        && let Some(node) = graph.nodes.get_mut(&id)
+                    {
+                        node.icon = Some(icon_type);
                     }
                     if let Some(parent_id) = parent
                         && let Some(idx) = groups.get(&parent_id).copied()
@@ -4953,11 +4953,9 @@ fn parse_architecture_node(
     };
     let id_part = node_part.split('[').next().unwrap_or(node_part).trim();
     let icon = if let Some(paren_start) = id_part.find('(') {
-        if let Some(paren_end) = id_part.find(')') {
-            Some(id_part[paren_start + 1..paren_end].trim().to_string())
-        } else {
-            None
-        }
+        id_part
+            .find(')')
+            .map(|paren_end| id_part[paren_start + 1..paren_end].trim().to_string())
     } else {
         None
     };
@@ -5801,7 +5799,7 @@ fn parse_state_diagram(input: &str) -> Result<ParseOutput> {
             }
         })
         .collect();
-    for id in fork_ids.into_iter().chain(join_ids.into_iter()) {
+    for id in fork_ids.into_iter().chain(join_ids) {
         if let Some(node) = graph.nodes.get_mut(&id) {
             node.shape = crate::ir::NodeShape::ForkJoin;
             node.label.clear();
@@ -6485,7 +6483,7 @@ fn mask_bracket_content(line: &str) -> String {
 /// Uses [`mask_bracket_content`] to blank out quoted/bracketed content while
 /// preserving byte positions, then splits on `&` positions found in the masked
 /// string but slices from the original — so `A["foo & bar"]` is never split.
-fn split_on_ampersand<'a>(input: &'a str) -> Vec<&'a str> {
+fn split_on_ampersand(input: &str) -> Vec<&str> {
     let masked = mask_bracket_content(input);
     let mut parts = Vec::new();
     let mut start = 0usize;
@@ -7526,11 +7524,7 @@ fn parse_ishikawa_diagram(input: &str) -> Result<ParseOutput> {
         stack.push((usize::MAX, &mut root as *mut _)); // sentinel level
 
         for &(indent, ref text) in &nodes[1..] {
-            let level = if indent >= base_level {
-                indent - base_level
-            } else {
-                0
-            };
+            let level = indent.saturating_sub(base_level);
 
             // Pop until we find a parent with strictly lower level
             while stack.len() > 1 {
@@ -7624,14 +7618,14 @@ fn parse_wardley_diagram(input: &str) -> Result<ParseOutput> {
         if lower.starts_with("evolve ") {
             let rest = trimmed.get(7..).unwrap_or("").trim();
             let parts: Vec<&str> = rest.rsplitn(2, ' ').collect();
-            if parts.len() == 2 {
-                if let Ok(val) = parts[0].parse::<f32>() {
-                    let target = wardley_to_percent(val);
-                    graph.wardley.trends.push(crate::ir::WardleyTrend {
-                        node_id: parts[1].to_string(),
-                        target_evolution: target,
-                    });
-                }
+            if parts.len() == 2
+                && let Ok(val) = parts[0].parse::<f32>()
+            {
+                let target = wardley_to_percent(val);
+                graph.wardley.trends.push(crate::ir::WardleyTrend {
+                    node_id: parts[1].to_string(),
+                    target_evolution: target,
+                });
             }
             continue;
         }
@@ -7639,17 +7633,17 @@ fn parse_wardley_diagram(input: &str) -> Result<ParseOutput> {
         // Note: note "text" [vis, evo]
         if lower.starts_with("note ") {
             let rest = trimmed.get(5..).unwrap_or("").trim();
-            if let Some(start) = rest.find('"') {
-                if let Some(end) = rest[start + 1..].find('"') {
-                    let text = rest[start + 1..start + 1 + end].to_string();
-                    let after = rest[start + 1 + end + 1..].trim();
-                    if let Some((vis, evo)) = extract_bracket_coords(after) {
-                        graph.wardley.notes.push(crate::ir::WardleyNote {
-                            text,
-                            x: wardley_to_percent(evo),
-                            y: wardley_to_percent(vis),
-                        });
-                    }
+            if let Some(start) = rest.find('"')
+                && let Some(end) = rest[start + 1..].find('"')
+            {
+                let text = rest[start + 1..start + 1 + end].to_string();
+                let after = rest[start + 1 + end + 1..].trim();
+                if let Some((vis, evo)) = extract_bracket_coords(after) {
+                    graph.wardley.notes.push(crate::ir::WardleyNote {
+                        text,
+                        x: wardley_to_percent(evo),
+                        y: wardley_to_percent(vis),
+                    });
                 }
             }
             continue;

@@ -1,5 +1,14 @@
 use super::*;
 
+#[derive(Clone, Copy)]
+struct TreeViewStyle<'a> {
+    font_size: f32,
+    font_family: &'a str,
+    row_indent: f32,
+    padding_x: f32,
+    padding_y: f32,
+}
+
 pub(super) fn compute_tree_view_layout(
     graph: &Graph,
     theme: &Theme,
@@ -24,13 +33,17 @@ pub(super) fn compute_tree_view_layout(
         total_width: &mut f32,
         nodes_out: &mut Vec<TreeViewNodeLayout>,
         lines_out: &mut Vec<TreeViewLineLayout>,
-        font_size: f32,
-        font_family: &str,
-        row_indent: f32,
-        padding_x: f32,
-        padding_y: f32,
+        style: &TreeViewStyle<'_>,
         parent_x: Option<f32>,
     ) {
+        let TreeViewStyle {
+            font_size,
+            font_family,
+            row_indent,
+            padding_x,
+            padding_y,
+        } = *style;
+
         let x = depth as f32 * (row_indent + padding_x);
         let label_w =
             crate::text_metrics::get_computed_text_length(&node.name, font_size, font_family);
@@ -71,11 +84,7 @@ pub(super) fn compute_tree_view_layout(
                 total_width,
                 nodes_out,
                 lines_out,
-                font_size,
-                font_family,
-                row_indent,
-                padding_x,
-                padding_y,
+                style,
                 Some(my_connector_x),
             );
         }
@@ -84,7 +93,7 @@ pub(super) fn compute_tree_view_layout(
         if !node.children.is_empty() {
             let first_child_mid =
                 nodes_out[child_start_idx].y + nodes_out[child_start_idx].height / 2.0;
-            let last_child_idx = nodes_out.len() - 1;
+            let _last_child_idx = nodes_out.len() - 1;
             // Find the last DIRECT child (not grandchild) — it's the one at child_start_idx + direct children count - 1
             // Actually we just connect from our bottom to the last direct child's mid
             let mut last_direct_child_mid = first_child_mid;
@@ -106,6 +115,13 @@ pub(super) fn compute_tree_view_layout(
         }
     }
 
+    let style = TreeViewStyle {
+        font_size,
+        font_family: font_family_str,
+        row_indent,
+        padding_x,
+        padding_y,
+    };
     for root_node in &graph.tree_view.root {
         visit(
             root_node,
@@ -114,11 +130,7 @@ pub(super) fn compute_tree_view_layout(
             &mut total_width,
             &mut nodes_out,
             &mut lines_out,
-            font_size,
-            font_family_str,
-            row_indent,
-            padding_x,
-            padding_y,
+            &style,
             None,
         );
     }

@@ -1471,10 +1471,10 @@ pub fn load_config(path: Option<&Path>) -> anyhow::Result<Config> {
     let contents = std::fs::read_to_string(path)?;
     let parsed: ConfigFile = serde_json::from_str(&contents)?;
 
-    if let Some(theme_name) = parsed.theme.as_deref() {
-        if let Some(theme) = Theme::by_name(theme_name) {
-            config.theme = theme;
-        }
+    if let Some(theme_name) = parsed.theme.as_deref()
+        && let Some(theme) = Theme::by_name(theme_name)
+    {
+        config.theme = theme;
     }
 
     if let Some(vars) = parsed.theme_variables {
@@ -1751,10 +1751,10 @@ pub fn load_config(path: Option<&Path>) -> anyhow::Result<Config> {
         if let Some(v) = flow.port_side_bias {
             config.layout.flowchart.port_side_bias = v;
         }
-        if let Some(v) = &flow.curve {
-            if let Some(ct) = crate::ir::CurveType::from_name(v) {
-                config.layout.flowchart.curve = ct;
-            }
+        if let Some(v) = &flow.curve
+            && let Some(ct) = crate::ir::CurveType::from_name(v)
+        {
+            config.layout.flowchart.curve = ct;
         }
         if let Some(auto) = flow.auto_spacing {
             if let Some(v) = auto.enabled {

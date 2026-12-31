@@ -4,14 +4,13 @@ use super::*;
 const BONE_STUB: f32 = 30.0;
 const BONE_BASE: f32 = 60.0;
 const BONE_PER_CHILD: f32 = 5.0;
-const SPINE_BASE_LENGTH: f32 = 250.0;
 const ANGLE_DEG: f32 = 82.0;
 const PAIR_START_OFFSET: f32 = 20.0; // first pair distance from head
 
 pub(super) fn compute_ishikawa_layout(
     graph: &Graph,
     theme: &Theme,
-    config: &LayoutConfig,
+    _config: &LayoutConfig,
 ) -> Layout {
     let font_size = if theme.font_size > 0.0 {
         theme.font_size
@@ -43,15 +42,11 @@ pub(super) fn compute_ishikawa_layout(
     // For 2 pairs (4 causes): JS spine ≈ 331, pair spacing ≈ 151.
     // For 1 pair (2 causes): JS spine ≈ 170.
     fn count_descendants(node: &crate::ir::IshikawaNode) -> usize {
-        1 + node
-            .children
-            .iter()
-            .map(|c| count_descendants(c))
-            .sum::<usize>()
+        1 + node.children.iter().map(count_descendants).sum::<usize>()
     }
     let upper_desc: usize = upper.iter().map(|c| count_descendants(c)).sum();
     let lower_desc: usize = lower.iter().map(|c| count_descendants(c)).sum();
-    let total_desc = (upper_desc + lower_desc).max(1);
+    let _total_desc = (upper_desc + lower_desc).max(1);
 
     // From JS output: 2 pairs → spine≈331, 1 pair → spine≈170.
     // Roughly: spine_length ≈ 20 + num_pairs * 155
@@ -73,12 +68,12 @@ pub(super) fn compute_ishikawa_layout(
             lines.push(head_text.clone());
         } else {
             for word in head_text.split_whitespace() {
-                if let Some(last) = lines.last_mut() {
-                    if last.len() + 1 + word.len() <= max_chars {
-                        last.push(' ');
-                        last.push_str(word);
-                        continue;
-                    }
+                if let Some(last) = lines.last_mut()
+                    && last.len() + 1 + word.len() <= max_chars
+                {
+                    last.push(' ');
+                    last.push_str(word);
+                    continue;
                 }
                 lines.push(word.to_string());
             }

@@ -31,39 +31,6 @@ pub fn get_computed_text_length(text: &str, font_size: f32, font_family: &str) -
         .unwrap_or_else(|| fallback_text_width(text, font_size))
 }
 
-/// Word-wrap `text` so that no line exceeds `max_width` pixels.
-///
-/// Uses [`get_computed_text_length`] for measurement.  Returns the
-/// resulting lines; a single-word line that exceeds `max_width` is
-/// kept intact (never broken mid-word).
-pub fn wrap_text(text: &str, max_width: f32, font_size: f32, font_family: &str) -> Vec<String> {
-    if get_computed_text_length(text, font_size, font_family) <= max_width {
-        return vec![text.to_string()];
-    }
-
-    let mut lines = Vec::new();
-    let mut current = String::new();
-    for word in text.split_whitespace() {
-        let candidate = if current.is_empty() {
-            word.to_string()
-        } else {
-            format!("{} {}", current, word)
-        };
-        if get_computed_text_length(&candidate, font_size, font_family) > max_width
-            && !current.is_empty()
-        {
-            lines.push(current);
-            current = word.to_string();
-        } else {
-            current = candidate;
-        }
-    }
-    if !current.is_empty() {
-        lines.push(current);
-    }
-    lines
-}
-
 /// Fast fallback: sum per-character width factors × font_size.
 fn fallback_text_width(text: &str, font_size: f32) -> f32 {
     text.chars()

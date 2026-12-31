@@ -164,10 +164,6 @@ struct Tree {
     /// For each node, lim/low DFS numbering used to identify head component.
     lim: HashMap<String, usize>,
     low: HashMap<String, usize>,
-    /// Parent in the tree for each node (None for the root).
-    parent_edge: HashMap<String, Option<usize>>,
-    /// Adjacency of tree edges per node: (other_node, edge_idx).
-    tree_adj: HashMap<String, Vec<(String, usize)>>,
 }
 
 /// Compute slack = rank[to] - rank[from] - minlen for a directed edge.
@@ -288,8 +284,6 @@ fn feasible_tree(
         edge_indices: tree_edges,
         lim,
         low,
-        parent_edge,
-        tree_adj,
     }
 }
 
@@ -329,7 +323,7 @@ fn compute_cut_values(tree: &Tree, edges: &[(String, String, i32, i32)]) -> Hash
     let tree_edges: HashSet<usize> = tree.edge_indices.iter().copied().collect();
 
     for &t_idx in &tree.edge_indices {
-        let (t_from, t_to, _, t_w) = &edges[t_idx];
+        let (t_from, t_to, _, _t_w) = &edges[t_idx];
         // Determine tail/head components by removing edge t and checking lim/low.
         // Convention: head component contains the node with smaller lim
         // (the deeper subtree).
@@ -383,10 +377,8 @@ fn find_negative_cut(tree: &Tree, cut_values: &HashMap<usize, i32>) -> Option<us
     let mut best: Option<(usize, i32)> = None;
     for &idx in &tree.edge_indices {
         let cv = cut_values.get(&idx).copied().unwrap_or(0);
-        if cv < 0 {
-            if best.map(|(_, b)| cv < b).unwrap_or(true) {
-                best = Some((idx, cv));
-            }
+        if cv < 0 && best.map(|(_, b)| cv < b).unwrap_or(true) {
+            best = Some((idx, cv));
         }
     }
     best.map(|(i, _)| i)
